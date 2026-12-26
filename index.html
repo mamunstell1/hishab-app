@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>হিসাব: ব্যক্তিগত আয়-ব্যয়</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EEF0EB; --card:#FFFFFF; --ink:#1B2622; --muted:#6C7A74; --line:#DCE2DC;
+  --income:#2E7D5B; --expense:#B8432F; --warn:#C98A1F; --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Hind Siliguri',system-ui,sans-serif;background:var(--paper);color:var(--ink);font-size:16px;line-height:1.5;padding-bottom:40px}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 24px}
+header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+h1{font-size:26px;font-weight:700;margin:0}
+h2{font-size:17px;font-weight:600;margin:0 0 14px}
+.month{color:var(--muted);font-size:14px}
+
+/* auth screen */
+#authScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.authbox{max-width:380px;width:100%}
+.authbox h1{text-align:center;margin-bottom:4px}
+.authsub{text-align:center;color:var(--muted);font-size:13.5px;margin:0 0 20px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--paper);border-radius:10px;padding:4px;margin-bottom:16px}
+.seg button{border:0;background:none;padding:9px;border-radius:7px;font:inherit;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg button.inc[aria-pressed="true"]{color:var(--income)}
+.seg button.exp[aria-pressed="true"]{color:var(--expense)}
+form{display:grid;gap:10px}
+label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid transparent;border-radius:10px;padding:11px 12px;width:100%}
+.authbox input{background:var(--card);border:1px solid var(--line)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--income);outline-offset:2px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.submit{margin-top:4px;background:var(--ink);color:#fff;border:0;border-radius:10px;padding:13px;font:inherit;font-weight:600;font-size:16px;cursor:pointer}
+.submit.transfer{background:var(--income)}
+.submit:disabled{opacity:.6;cursor:default}
+.error{color:var(--expense);font-size:13px;min-height:1em}
+.hint{font-size:13px;color:var(--muted);margin:10px 0 0}
+
+/* account chips */
+.acctbar{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
+.acctchip{flex:none;border:0;border-radius:11px;padding:9px 14px;font:inherit;font-size:13.5px;cursor:pointer;background:var(--card);color:var(--ink);display:flex;align-items:center;gap:7px}
+.acctchip .sw{width:9px;height:9px;border-radius:50%}
+.acctchip[aria-pressed="true"]{background:var(--ink);color:#fff}
+.acctchip.add{color:var(--muted);border:1px dashed var(--line)}
+.acctform{display:none;gap:8px;margin-bottom:14px}
+.acctform.show{display:grid;grid-template-columns:1fr auto;gap:8px}
+.acctform input{background:var(--card);border:1px solid var(--line)}
+.acctform button{font:inherit;font-size:14px;background:var(--ink);color:#fff;border:0;border-radius:10px;padding:0 16px;cursor:pointer}
+
+.profilebar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.profilebar .av{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.profilebar span{font-size:13px;color:var(--muted)}
+.profilebar button{margin-left:auto;background:none;border:0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}
+
+/* balance card */
+.cardbox{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(135deg,#1B2622,#2E3B35);color:#F3F6F2;padding:22px}
+.cardbox::after{content:"";position:absolute;right:-40px;top:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(111,208,162,.25),transparent 70%)}
+.cardtop{display:flex;justify-content:space-between;align-items:flex-start;position:relative}
+.cardtop .lbl{font-size:13px;color:#A9B8B1}
+.chip{width:34px;height:26px;border-radius:6px;background:linear-gradient(135deg,#D9B35A,#B8903A)}
+.bal{font-size:40px;font-weight:700;margin:10px 0 18px;line-height:1.1;position:relative}
+.split{display:flex;height:7px;border-radius:99px;overflow:hidden;background:#6FD0A2}
+.split span{display:block;height:100%}
+.split .e{background:#E9826C}
+.legend{display:flex;justify-content:space-between;font-size:13px;color:#A9B8B1;margin-top:8px}
+
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+.action{background:var(--card);border:0;border-radius:var(--radius);padding:14px 4px;display:grid;justify-items:center;gap:6px;font:inherit;font-size:12.5px;color:var(--ink);cursor:pointer}
+.action .ic{width:34px;height:34px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-size:16px}
+
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border-radius:var(--radius);padding:16px}
+.stat .lbl{font-size:13px;color:var(--muted)}
+.stat .val{font-size:21px;font-weight:700;margin-top:2px}
+.stat.inc .val{color:var(--income)}
+.stat.exp .val{color:var(--expense)}
+
+.panel{background:var(--card);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+.panel .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.link{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}
+
+.contacts{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+.contacts button{flex:none;background:var(--paper);border:0;border-radius:9px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+
+.budget{margin-bottom:16px}
+.budget:last-child{margin-bottom:0}
+.budget .top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
+.budget .top .cat{font-weight:600}
+.budget .track{height:8px;background:var(--paper);border-radius:99px;overflow:hidden}
+.budget .fill{height:100%;border-radius:99px}
+.budget .note{font-size:12.5px;color:var(--muted);margin-top:4px}
+.budget .note.over{color:var(--expense)}
+.budgetedit label{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px;color:var(--ink)}
+.budgetedit label span{flex:1}
+.budgetedit input{width:120px}
+
+.bar{margin-bottom:14px}
+.bar .top{display:flex;justify-content:space-between;font-size:14px}
+.bar .track{height:6px;background:var(--paper);border-radius:99px;overflow:hidden;margin-top:6px}
+.bar .fill{height:100%;border-radius:99px}
+
+.monthnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.monthnav button{background:var(--paper);border:0;width:34px;height:34px;border-radius:9px;font:inherit;font-size:16px;cursor:pointer;color:var(--ink)}
+.monthnav button:disabled{opacity:.35;cursor:default}
+.monthnav .label{font-weight:600;font-size:15px}
+.repstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.repstats .cell{background:var(--paper);border-radius:10px;padding:10px;text-align:center}
+.repstats .cell .lbl{font-size:12px;color:var(--muted)}
+.repstats .cell .val{font-size:15px;font-weight:700;margin-top:2px}
+.repstats .cell .val.neg{color:var(--expense)}
+.repstats .cell .val.pos{color:var(--income)}
+.trend{display:flex;align-items:flex-end;gap:10px;height:100px;margin:4px 0 8px}
+.trend .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%}
+.trend .bars{display:flex;align-items:flex-end;gap:3px;height:76px}
+.trend .bars .b{width:9px;border-radius:3px 3px 0 0}
+.trend .bars .b.i{background:var(--income)}
+.trend .bars .b.e{background:var(--expense)}
+.trend .lab{font-size:11px;color:var(--muted)}
+.subhead{font-size:13.5px;font-weight:600;color:var(--muted);margin:18px 0 10px}
+
+.tx{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.tx:first-child{border-top:0;padding-top:0}
+.dot{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;flex:none}
+.tx .main{flex:1;min-width:0}
+.tx .cat{font-weight:600}
+.tx .note{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .side{text-align:right;flex:none}
+.tx .amt{font-weight:700;white-space:nowrap}
+.tx .amt.inc{color:var(--income)}
+.tx .amt.exp{color:var(--expense)}
+.del{background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;font-size:13px;padding:4px 0}
+.del:hover{color:var(--expense)}
+
+.empty{color:var(--muted);text-align:center;padding:24px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;transition:transform .25s ease;z-index:10;max-width:90%;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+
+#printArea{display:none}
+.ptitle{font-size:22px;font-weight:700;margin:0}
+.psub{color:#555;font-size:13px;margin:4px 0 20px}
+.ptable{width:100%;border-collapse:collapse;margin:14px 0 20px;font-size:13px}
+.ptable th,.ptable td{text-align:left;padding:7px 8px;border-bottom:1px solid #ddd}
+.ptable th{color:#555;font-weight:600}
+.ptotals{display:flex;gap:24px;margin-bottom:6px}
+.ptotals div{font-size:13px}
+.ptotals b{display:block;font-size:17px}
+@media print{
+  body *{visibility:hidden}
+  #printArea,#printArea *{visibility:visible}
+  #printArea{display:block;position:absolute;left:0;top:0;width:100%}
+}
+@media (prefers-color-scheme: dark){
+  :root{--paper:#15201B;--card:#1D2A24;--ink:#EAF0EB;--muted:#8FA199;--line:#2A3830}
+}
+</style>
+</head>
+<body>
+
+<div id="authScreen">
+  <div class="authbox">
+    <h1>হিসাব</h1>
+    <p class="authsub">আপনার হিসাব সব ডিভাইস থেকে দেখতে লগইন করুন</p>
+    <div class="seg">
+      <button type="button" class="inc" data-mode="login" aria-pressed="true">লগইন</button>
+      <button type="button" class="exp" data-mode="register" aria-pressed="false">নতুন অ্যাকাউন্ট</button>
+    </div>
+    <form id="loginForm">
+      <label>ইমেইল<input id="liEmail" type="email" autocomplete="username"></label>
+      <label>পাসওয়ার্ড<input id="liPass" type="password" autocomplete="current-password"></label>
+      <div class="error" id="liErr"></div>
+      <button class="submit" type="submit" id="liBtn">লগইন করুন</button>
+    </form>
+    <form id="regForm" style="display:none">
+      <label>নাম<input id="reName" maxlength="40" autocomplete="name"></label>
+      <label>ইমেইল<input id="reEmail" type="email" autocomplete="username"></label>
+      <label>পাসওয়ার্ড (অন্তত ৮ অক্ষর)<input id="rePass" type="password" autocomplete="new-password"></label>
+      <div class="error" id="reErr"></div>
+      <button class="submit" type="submit" id="reBtn">অ্যাকাউন্ট তৈরি করুন</button>
+    </form>
+    <p class="hint">ডেটা সার্ভারের ডেটাবেসে নিরাপদে সংরক্ষিত থাকে, তাই যেকোনো ডিভাইস থেকে লগইন করে একই হিসাব দেখা যাবে।</p>
+  </div>
+</div>
+
+<div class="wrap" id="appWrap" style="display:none">
+  <header>
+    <h1>হিসাব</h1>
+    <span class="month" id="month"></span>
+  </header>
+
+  <div class="profilebar">
+    <span class="av" id="pbAv"></span>
+    <span id="pbName"></span>
+    <button id="pbLogout" type="button">লগআউট</button>
+  </div>
+
+  <div class="acctbar" id="acctbar" role="group" aria-label="অ্যাকাউন্ট বেছে নিন"></div>
+  <div class="acctform" id="acctform">
+    <input id="newAcctName" maxlength="24" placeholder="অ্যাকাউন্টের নাম, যেমন: ক্রেডিট কার্ড">
+    <button id="addAcctBtn" type="button">যোগ করুন</button>
+  </div>
+
+  <section class="cardbox">
+    <div class="cardtop"><span class="lbl" id="balLbl">মোট ব্যালেন্স</span><span class="chip" aria-hidden="true"></span></div>
+    <div class="bal" id="balance"></div>
+    <div class="split"><span class="e" id="splitEx"></span></div>
+    <div class="legend"><span id="legIn"></span><span id="legEx"></span></div>
+  </section>
+
+  <div class="actions">
+    <button class="action" data-view="add" data-type="income" type="button"><span class="ic">+</span>আয়</button>
+    <button class="action" data-view="add" data-type="expense" type="button"><span class="ic">−</span>ব্যয়</button>
+    <button class="action" data-view="transfer" type="button"><span class="ic">⇄</span>পাঠান</button>
+    <button class="action" data-view="report" type="button"><span class="ic">▤</span>রিপোর্ট</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat inc"><div class="lbl">এই মাসের আয়</div><div class="val" id="mInc"></div></div>
+    <div class="stat exp"><div class="lbl">এই মাসের ব্যয়</div><div class="val" id="mExp"></div></div>
+  </div>
+
+  <section class="panel" id="panelAdd">
+    <h2>নতুন লেনদেন</h2>
+    <div class="seg" role="group" aria-label="লেনদেনের ধরন">
+      <button type="button" class="inc" data-type="income" aria-pressed="false">আয়</button>
+      <button type="button" class="exp" data-type="expense" aria-pressed="true">ব্যয়</button>
+    </div>
+    <form id="form" novalidate>
+      <div class="row2">
+        <label>টাকা<input id="amount" type="number" inputmode="decimal" min="1" step="any" placeholder="০"></label>
+        <label>তারিখ<input id="date" type="date"></label>
+      </div>
+      <div class="row2">
+        <label>খাত<select id="category"></select></label>
+        <label>অ্যাকাউন্ট<select id="txAccount"></select></label>
+      </div>
+      <label>বিবরণ (ঐচ্ছিক)<input id="note" maxlength="60" placeholder="যেমন: দুপুরের খাবার"></label>
+      <div class="error" id="err"></div>
+      <button class="submit" type="submit" id="addBtn">যোগ করুন</button>
+    </form>
+  </section>
+
+  <section class="panel" id="panelTransfer" style="display:none">
+    <h2>টাকা পাঠান</h2>
+    <div class="seg" role="group" aria-label="কোথায় পাঠাবেন">
+      <button type="button" class="inc" data-mode="contact" aria-pressed="true">পরিচিতকে</button>
+      <button type="button" class="exp" data-mode="own" aria-pressed="false">নিজের অ্যাকাউন্টে</button>
+    </div>
+    <div id="contactMode">
+      <div class="contacts" id="contacts"></div>
+      <label style="margin-bottom:10px">প্রাপকের নাম<input id="tTo" maxlength="40" placeholder="নাম লিখুন বা উপর থেকে বেছে নিন"></label>
+    </div>
+    <div id="ownMode" style="display:none" class="row2">
+      <label>থেকে<select id="fromAcct"></select></label>
+      <label>যেখানে<select id="toAcct"></select></label>
+    </div>
+    <form id="transferForm" novalidate>
+      <div class="row2">
+        <label>টাকা<input id="tAmount" type="number" inputmode="decimal" min="1" step="any" placeholder="০"></label>
+        <label>তারিখ<input id="tDate" type="date"></label>
+      </div>
+      <label>মেমো (ঐচ্ছিক)<input id="tNote" maxlength="60" placeholder="যেমন: দুপুরের খাবারের ভাগ"></label>
+      <div class="error" id="tErr"></div>
+      <button class="submit transfer" type="submit" id="tBtn">পাঠান</button>
+    </form>
+    <p class="hint" id="tHint">এটি একটি ম্যানুয়াল, ইন্টারনাল রেকর্ড — কোনো আসল ব্যাংক বা মোবাইল ব্যাংকিং অ্যাকাউন্টের সাথে যুক্ত নয়। শুধু আপনি নিজে হিসাব রাখার জন্য।</p>
+  </section>
+
+  <section class="panel" id="panelReport" style="display:none">
+    <h2>মাসিক রিপোর্ট</h2>
+    <div class="monthnav">
+      <button id="repPrev" type="button" aria-label="আগের মাস">←</button>
+      <span class="label" id="repLabel"></span>
+      <button id="repNext" type="button" aria-label="পরের মাস">→</button>
+    </div>
+    <div class="repstats">
+      <div class="cell"><div class="lbl">আয়</div><div class="val" id="repInc"></div></div>
+      <div class="cell"><div class="lbl">ব্যয়</div><div class="val" id="repExp"></div></div>
+      <div class="cell"><div class="lbl">নিট</div><div class="val" id="repNet"></div></div>
+    </div>
+    <div class="subhead">গত ৬ মাসের প্রবণতা</div>
+    <div class="trend" id="trend"></div>
+    <div class="subhead">নির্বাচিত মাসের ব্যয়ের ভাগ</div>
+    <div id="repCats"></div>
+    <button class="submit" id="btnPdf" type="button" style="margin-top:16px;background:var(--income)">PDF রিপোর্ট ডাউনলোড</button>
+    <p class="hint">এটি ব্রাউজারের প্রিন্ট ডায়ালগ খুলবে — সেখান থেকে "PDF হিসেবে সংরক্ষণ করুন" বেছে নিন।</p>
+  </section>
+
+  <section class="panel" id="panelBudget">
+    <div class="head"><h2 style="margin:0">বাজেট লক্ষ্য (এই মাস)</h2><button class="link" id="editBudgets" type="button">সম্পাদনা</button></div>
+    <div id="budgets"></div>
+  </section>
+
+  <section class="panel">
+    <h2>লেনদেনের ইতিহাস</h2>
+    <div id="list"></div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div id="printArea">
+  <h1 class="ptitle">হিসাব — মাসিক রিপোর্ট</h1>
+  <p class="psub" id="pSub"></p>
+  <div class="ptotals"><div>আয়<b id="pInc"></b></div><div>ব্যয়<b id="pExp"></b></div><div>নিট<b id="pNet"></b></div></div>
+  <table class="ptable"><thead><tr><th>খাত</th><th>পরিমাণ</th><th>মাসের ব্যয়ের অংশ</th></tr></thead><tbody id="pCatRows"></tbody></table>
+  <table class="ptable"><thead><tr><th>তারিখ</th><th>খাত</th><th>বিবরণ</th><th>অ্যাকাউন্ট</th><th>পরিমাণ</th></tr></thead><tbody id="pTxRows"></tbody></table>
+</div>
+
+<script>
+const CATS = {
+  expense: ['খাবার','যাতায়াত','বাসা ভাড়া','বিল','কেনাকাটা','স্বাস্থ্য','বিনোদন','অন্যান্য'],
+  income:  ['বেতন','ব্যবসা','উপহার','অন্যান্য']
+};
+const COLORS = {
+  'খাবার':'#D9902A','যাতায়াত':'#4F7CAC','বাসা ভাড়া':'#7A5C9E','বিল':'#2F8F8F',
+  'কেনাকাটা':'#C9598A','স্বাস্থ্য':'#5E9E4F','বিনোদন':'#D4753A','অন্যান্য':'#7F8A85',
+  'বেতন':'#2E7D5B','ব্যবসা':'#3C8D6E','উপহার':'#56A07F',
+  'টাকা পাঠানো':'#8A5A3C','নিজের মধ্যে ট্রান্সফার':'#5C7A8A'
+};
+const QUICK_CONTACTS = ['রাহিম','করিম','সাথী','মা','বাবা'];
+const BUDGET_CATS = ['খাবার','যাতায়াত','বাসা ভাড়া','বিল','কেনাকাটা','বিনোদন'];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (n < 0 ? '-' : '') + '৳' + Math.round(Math.abs(n)).toLocaleString('bn-BD');
+const todayStr = (daysAgo = 0) => { const d = new Date(); d.setDate(d.getDate() - daysAgo); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-'); };
+const monthKey = s => s.slice(0, 7);
+function monthKeyOffset(offset) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth()+offset); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function monthLabel(ym) { const [y,m] = ym.split('-').map(Number); return new Date(y, m-1, 1).toLocaleDateString('bn-BD', {month:'long', year:'numeric'}); }
+
+/* ---- auth / API ---- */
+let authToken = localStorage.getItem('hishab_token') || null;
+let currentUser = null;
+
+async function api(path, options = {}) {
+  const headers = Object.assign({'Content-Type': 'application/json'}, options.headers || {});
+  if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+  const res = await fetch('/api' + path, Object.assign({}, options, { headers }));
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (res.status === 401) {
+    logout();
+    throw new Error((data && data.error) || 'সেশন শেষ হয়ে গেছে, আবার লগইন করুন।');
+  }
+  if (!res.ok) throw new Error((data && data.error) || 'একটা সমস্যা হয়েছে।');
+  return data;
+}
+
+function logout() {
+  authToken = null; currentUser = null;
+  localStorage.removeItem('hishab_token');
+  $('appWrap').style.display = 'none';
+  $('authScreen').style.display = 'flex';
+}
+
+/* ---- app state (loaded from server) ---- */
+let accounts = [];
+let allTxs = [];       // সব লেনদেন (নির্বাচিত অ্যাকাউন্ট অনুযায়ী ফিল্টার করা)
+let budgets = {};
+let selectedAccount = 'all';
+let type = 'expense';
+let transferMode = 'contact';
+let reportOffset = 0;
+let armed = false;
+let toastTimer = null;
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+function acctName(id) { const a = accounts.find(a => a.id === id); return a ? a.name : '—'; }
+
+/* ---- auth screen wiring ---- */
+document.querySelectorAll('#authScreen .seg button').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#authScreen .seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    $('loginForm').style.display = b.dataset.mode === 'login' ? '' : 'none';
+    $('regForm').style.display = b.dataset.mode === 'register' ? '' : 'none';
+  });
+});
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('liErr').textContent = '';
+  $('liBtn').disabled = true;
+  try {
+    const data = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: $('liEmail').value.trim(), password: $('liPass').value }) });
+    authToken = data.token; currentUser = data.user;
+    localStorage.setItem('hishab_token', authToken);
+    await initApp();
+  } catch (err) {
+    $('liErr').textContent = err.message;
+  } finally {
+    $('liBtn').disabled = false;
+  }
+});
+$('regForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('reErr').textContent = '';
+  $('reBtn').disabled = true;
+  try {
+    const data = await api('/auth/register', { method: 'POST', body: JSON.stringify({ name: $('reName').value.trim(), email: $('reEmail').value.trim(), password: $('rePass').value }) });
+    authToken = data.token; currentUser = data.user;
+    localStorage.setItem('hishab_token', authToken);
+    await initApp();
+  } catch (err) {
+    $('reErr').textContent = err.message;
+  } finally {
+    $('reBtn').disabled = false;
+  }
+});
+$('pbLogout').addEventListener('click', logout);
+
+/* ---- data loading ---- */
+async function loadAll() {
+  accounts = await api('/accounts');
+  budgets = await api('/budgets');
+  const q = selectedAccount === 'all' ? '' : ('?account_id=' + encodeURIComponent(selectedAccount));
+  allTxs = await api('/transactions' + q);
+}
+
+function fillAccountSelects() {
+  const opts = accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  $('txAccount').innerHTML = opts;
+  $('fromAcct').innerHTML = opts;
+  $('toAcct').innerHTML = opts;
+  if (accounts.length > 1) $('toAcct').selectedIndex = 1;
+}
+function renderAccountBar() {
+  const chips = accounts.map(a => `
+    <button class="acctchip" data-id="${a.id}" aria-pressed="${selectedAccount == a.id}" type="button">
+      <span class="sw" style="background:${a.color}"></span>${esc(a.name)}
+    </button>`).join('');
+  $('acctbar').innerHTML =
+    `<button class="acctchip" data-id="all" aria-pressed="${selectedAccount === 'all'}" type="button">সব অ্যাকাউন্ট</button>`
+    + chips + `<button class="acctchip add" id="acctAddToggle" type="button">+ নতুন</button>`;
+}
+function renderContacts() {
+  $('contacts').innerHTML = QUICK_CONTACTS.map(name => `<button type="button" data-name="${esc(name)}">${esc(name)}</button>`).join('');
+}
+function catBreakdown(list) {
+  const byCat = {};
+  list.filter(x => x.type === 'expense').forEach(x => { byCat[x.category] = (byCat[x.category] || 0) + Number(x.amount); });
+  return byCat;
+}
+function renderCatBars(targetId, byCat, total) {
+  const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  $(targetId).innerHTML = entries.length
+    ? entries.map(([c, v]) => {
+        const pct = total ? (v / total) * 100 : 0;
+        return `<div class="bar"><div class="top"><span>${esc(c)}</span><span>${fmt(v)}, ${Math.round(pct)}%</span></div>
+          <div class="track"><div class="fill" style="width:${pct}%;background:${COLORS[c] || '#7F8A85'}"></div></div></div>`;
+      }).join('')
+    : '<div class="empty">কোনো ব্যয় নেই</div>';
+}
+
+function render() {
+  const ym = monthKey(todayStr());
+  $('month').textContent = new Date().toLocaleDateString('bn-BD', {month:'long', year:'numeric'});
+  $('balLbl').textContent = selectedAccount === 'all' ? 'মোট ব্যালেন্স' : acctName(Number(selectedAccount)) + ' ব্যালেন্স';
+
+  const sum = (arr, t) => arr.filter(x => x.type === t).reduce((a, x) => a + Number(x.amount), 0);
+  const totIn = sum(allTxs, 'income');
+  const totEx = sum(allTxs, 'expense');
+  const bal = totIn - totEx;
+  const mTx = allTxs.filter(x => monthKey(x.date) === ym);
+  const mIn = sum(mTx, 'income');
+  const mEx = sum(mTx, 'expense');
+
+  $('balance').textContent = (bal < 0 ? '-' : '') + '৳' + Math.round(Math.abs(bal)).toLocaleString('bn-BD');
+  const spentPct = totIn ? Math.min(totEx / totIn, 1) * 100 : (totEx ? 100 : 0);
+  $('splitEx').style.width = spentPct + '%';
+  $('legIn').textContent = 'মোট আয় ' + fmt(totIn);
+  $('legEx').textContent = 'মোট ব্যয় ' + fmt(totEx);
+  $('mInc').textContent = fmt(mIn);
+  $('mExp').textContent = fmt(mEx);
+
+  const byCatMonth = catBreakdown(mTx);
+  if ($('budgets').dataset.editing !== '1') {
+    $('budgets').innerHTML = BUDGET_CATS.map(c => {
+      const spent = byCatMonth[c] || 0;
+      const goal = budgets[c] || 0;
+      const pct = goal ? Math.min(spent / goal, 1) * 100 : 0;
+      const over = goal && spent > goal;
+      const color = over ? 'var(--expense)' : (pct > 80 ? 'var(--warn)' : (COLORS[c] || 'var(--income)'));
+      return `<div class="budget"><div class="top"><span class="cat">${esc(c)}</span><span>${fmt(spent)} / ${fmt(goal)}</span></div>
+        <div class="track"><div class="fill" style="width:${pct}%;background:${color}"></div></div>
+        <div class="note ${over ? 'over' : ''}">${over ? 'নির্ধারিত বাজেট ছাড়িয়ে গেছে' : Math.round(pct) + '% ব্যবহৃত হয়েছে'}</div></div>`;
+    }).join('');
+  }
+
+  const sorted = [...allTxs].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  $('list').innerHTML = sorted.length
+    ? sorted.map(x => {
+        const d = new Date(x.date + 'T00:00:00').toLocaleDateString('bn-BD', {day:'numeric', month:'short'});
+        const isInc = x.type === 'income';
+        return `<div class="tx"><div class="dot" style="background:${COLORS[x.category] || '#7F8A85'}">${esc(x.category[0])}</div>
+          <div class="main"><div class="cat">${esc(x.category)}</div><div class="note">${esc((x.note ? x.note + ' · ' : '') + acctName(x.account_id) + ' · ' + d)}</div></div>
+          <div class="side"><div class="amt ${isInc ? 'inc' : 'exp'}">${isInc ? '+' : '-'}${fmt(x.amount)}</div>
+          <button class="del" data-id="${x.id}" type="button">মুছুন</button></div></div>`;
+      }).join('')
+    : '<div class="empty">কোনো লেনদেন নেই। উপরে একটি যোগ করুন।</div>';
+}
+
+async function renderReport() {
+  const ym = monthKeyOffset(reportOffset);
+  $('repLabel').textContent = monthLabel(ym);
+  $('repNext').disabled = reportOffset >= 0;
+  const q = '?month=' + ym + (selectedAccount === 'all' ? '' : '&account_id=' + encodeURIComponent(selectedAccount));
+  let data;
+  try { data = await api('/reports/monthly' + q); } catch (err) { toast(err.message); return; }
+
+  $('repInc').textContent = fmt(data.income);
+  $('repExp').textContent = fmt(data.expense);
+  $('repNet').innerHTML = `<span class="${data.net < 0 ? 'neg' : 'pos'}">${fmt(data.net)}</span>`;
+  const byCat = {}; data.categories.forEach(c => { byCat[c.category] = c.total; });
+  renderCatBars('repCats', byCat, data.expense);
+
+  const months = []; for (let i = 5; i >= 0; i--) months.push(monthKeyOffset(reportOffset - i));
+  const maxVal = Math.max(1, ...months.map(m => { const t = data.trend[m] || {income:0, expense:0}; return Math.max(t.income, t.expense); }));
+  $('trend').innerHTML = months.map(m => {
+    const t = data.trend[m] || {income:0, expense:0};
+    const [, mm] = m.split('-');
+    const lab = new Date(2000, Number(mm)-1, 1).toLocaleDateString('bn-BD', {month:'short'});
+    return `<div class="col"><div class="bars">
+      <div class="b i" style="height:${Math.max(3, (t.income/maxVal)*76)}px"></div>
+      <div class="b e" style="height:${Math.max(3, (t.expense/maxVal)*76)}px"></div>
+      </div><div class="lab">${lab}</div></div>`;
+  }).join('');
+
+  window.__lastReport = data;
+}
+
+/* ---- quick actions ---- */
+document.querySelectorAll('.actions .action').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const view = btn.dataset.view;
+    if (view === 'add' && btn.dataset.type) setType(btn.dataset.type);
+    $('panelAdd').style.display = (view === 'add') ? '' : 'none';
+    $('panelTransfer').style.display = (view === 'transfer') ? '' : 'none';
+    if (view === 'report') { $('panelReport').style.display = ''; renderReport(); }
+    const target = view === 'add' ? 'panelAdd' : (view === 'transfer' ? 'panelTransfer' : 'panelReport');
+    $(target).scrollIntoView({behavior:'smooth', block:'start'});
+  });
+});
+function setType(t) {
+  type = t;
+  document.querySelectorAll('#panelAdd .seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.type === t)));
+  $('category').innerHTML = CATS[t].map(c => `<option>${esc(c)}</option>`).join('');
+}
+document.querySelectorAll('#panelAdd .seg button').forEach(b => b.addEventListener('click', () => setType(b.dataset.type)));
+
+/* ---- accounts ---- */
+$('acctbar').addEventListener('click', async e => {
+  const addBtn = e.target.closest('#acctAddToggle');
+  if (addBtn) { $('acctform').classList.toggle('show'); return; }
+  const chip = e.target.closest('.acctchip');
+  if (!chip || chip.id === 'acctAddToggle') return;
+  selectedAccount = chip.dataset.id === 'all' ? 'all' : Number(chip.dataset.id);
+  renderAccountBar();
+  await refreshTxs();
+  render();
+});
+$('addAcctBtn').addEventListener('click', async () => {
+  const name = $('newAcctName').value.trim();
+  if (!name) { $('newAcctName').focus(); return; }
+  try {
+    await api('/accounts', { method: 'POST', body: JSON.stringify({ name }) });
+    $('newAcctName').value = ''; $('acctform').classList.remove('show');
+    accounts = await api('/accounts');
+    fillAccountSelects(); renderAccountBar();
+    toast('নতুন অ্যাকাউন্ট যোগ হয়েছে');
+  } catch (err) { toast(err.message); }
+});
+
+async function refreshTxs() {
+  const q = selectedAccount === 'all' ? '' : ('?account_id=' + encodeURIComponent(selectedAccount));
+  allTxs = await api('/transactions' + q);
+}
+
+/* ---- add transaction ---- */
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const amount = parseFloat($('amount').value);
+  if (!amount || amount <= 0) { $('err').textContent = 'একটি সঠিক টাকার পরিমাণ লিখুন।'; $('amount').focus(); return; }
+  $('err').textContent = '';
+  $('addBtn').disabled = true;
+  try {
+    await api('/transactions', { method: 'POST', body: JSON.stringify({
+      account_id: Number($('txAccount').value), type, amount,
+      category: $('category').value, note: $('note').value.trim(), date: $('date').value || todayStr()
+    })});
+    $('amount').value = ''; $('note').value = '';
+    await refreshTxs();
+    toast('লেনদেন যোগ হয়েছে');
+    render();
+  } catch (err) { $('err').textContent = err.message; }
+  finally { $('addBtn').disabled = false; }
+});
+
+/* ---- transfer ---- */
+renderContacts();
+$('contacts').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('tTo').value = b.dataset.name;
+});
+document.querySelectorAll('#panelTransfer .seg button').forEach(b => {
+  b.addEventListener('click', () => {
+    transferMode = b.dataset.mode;
+    document.querySelectorAll('#panelTransfer .seg button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.mode === transferMode)));
+    const isContact = transferMode === 'contact';
+    $('contactMode').style.display = isContact ? '' : 'none';
+    $('ownMode').style.display = isContact ? 'none' : 'grid';
+    $('tHint').style.display = isContact ? '' : 'none';
+    $('tErr').textContent = '';
+  });
+});
+$('transferForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const amount = parseFloat($('tAmount').value);
+  if (!amount || amount <= 0) { $('tErr').textContent = 'একটি সঠিক টাকার পরিমাণ লিখুন।'; $('tAmount').focus(); return; }
+  const date = $('tDate').value || todayStr();
+  $('tBtn').disabled = true;
+  try {
+    if (transferMode === 'contact') {
+      const toName = $('tTo').value.trim();
+      if (!toName) { $('tErr').textContent = 'প্রাপকের নাম লিখুন।'; $('tBtn').disabled = false; return; }
+      const acctId = selectedAccount !== 'all' ? selectedAccount : accounts[0].id;
+      await api('/transactions', { method: 'POST', body: JSON.stringify({
+        account_id: acctId, type: 'expense', amount, category: 'টাকা পাঠানো',
+        note: ($('tNote').value.trim() || (toName + '-কে পাঠানো')), date
+      })});
+      toast(fmt(amount) + ' ' + toName + '-কে পাঠানো হয়েছে');
+    } else {
+      const from = Number($('fromAcct').value), to = Number($('toAcct').value);
+      if (from === to) { $('tErr').textContent = 'ভিন্ন দুটি অ্যাকাউন্ট বেছে নিন।'; $('tBtn').disabled = false; return; }
+      await api('/transactions/transfer', { method: 'POST', body: JSON.stringify({
+        from_account_id: from, to_account_id: to, amount, note: $('tNote').value.trim(), date
+      })});
+      toast(fmt(amount) + ' ' + acctName(from) + ' থেকে ' + acctName(to) + '-এ পাঠানো হয়েছে');
+    }
+    $('tErr').textContent = ''; $('tAmount').value = ''; $('tNote').value = ''; $('tTo').value = '';
+    await refreshTxs();
+    render();
+  } catch (err) { $('tErr').textContent = err.message; }
+  finally { $('tBtn').disabled = false; }
+});
+
+/* ---- monthly report nav ---- */
+$('repPrev').addEventListener('click', () => { reportOffset--; renderReport(); });
+$('repNext').addEventListener('click', () => { if (reportOffset < 0) { reportOffset++; renderReport(); } });
+
+/* ---- budgets ---- */
+$('editBudgets').addEventListener('click', async () => {
+  const panel = $('budgets');
+  const editing = panel.dataset.editing === '1';
+  if (!editing) {
+    panel.dataset.editing = '1'; panel.classList.add('budgetedit');
+    $('editBudgets').textContent = 'সংরক্ষণ করুন';
+    panel.innerHTML = BUDGET_CATS.map(c => `<label><span>${esc(c)}</span><input type="number" min="0" step="any" data-cat="${esc(c)}" value="${budgets[c] || 0}"></label>`).join('');
+  } else {
+    const newBudgets = {};
+    panel.querySelectorAll('input[data-cat]').forEach(inp => { const v = parseFloat(inp.value); newBudgets[inp.dataset.cat] = (v && v > 0) ? v : 0; });
+    try {
+      await api('/budgets', { method: 'PUT', body: JSON.stringify(newBudgets) });
+      budgets = newBudgets;
+      toast('বাজেট হালনাগাদ হয়েছে');
+    } catch (err) { toast(err.message); }
+    panel.dataset.editing = '0'; panel.classList.remove('budgetedit');
+    $('editBudgets').textContent = 'সম্পাদনা';
+    render();
+  }
+});
+
+$('list').addEventListener('click', async e => {
+  const btn = e.target.closest('.del'); if (!btn) return;
+  try {
+    await api('/transactions/' + btn.dataset.id, { method: 'DELETE' });
+    await refreshTxs();
+    render();
+  } catch (err) { toast(err.message); }
+});
+
+/* ---- PDF (browser print) ---- */
+function buildPrintable() {
+  const data = window.__lastReport;
+  if (!data) return;
+  $('pSub').textContent = monthLabel(data.month) + ' · ' + (selectedAccount === 'all' ? 'সব অ্যাকাউন্ট' : acctName(selectedAccount));
+  $('pInc').textContent = fmt(data.income);
+  $('pExp').textContent = fmt(data.expense);
+  $('pNet').textContent = fmt(data.net);
+  $('pCatRows').innerHTML = data.categories.length
+    ? data.categories.map(c => `<tr><td>${esc(c.category)}</td><td>${fmt(c.total)}</td><td>${data.expense ? Math.round((c.total/data.expense)*100) : 0}%</td></tr>`).join('')
+    : '<tr><td colspan="3">কোনো ব্যয় নেই</td></tr>';
+  const mTx = allTxs.filter(x => monthKey(x.date) === data.month).sort((a,b) => a.date.localeCompare(b.date));
+  $('pTxRows').innerHTML = mTx.length
+    ? mTx.map(x => { const d = new Date(x.date+'T00:00:00').toLocaleDateString('bn-BD',{day:'numeric',month:'short'}); const sign = x.type==='income'?'+':'-'; return `<tr><td>${d}</td><td>${esc(x.category)}</td><td>${esc(x.note||'')}</td><td>${esc(acctName(x.account_id))}</td><td>${sign}${fmt(x.amount)}</td></tr>`; }).join('')
+    : '<tr><td colspan="5">এই মাসে কোনো লেনদেন নেই</td></tr>';
+}
+$('btnPdf').addEventListener('click', () => { buildPrintable(); window.print(); });
+
+/* ---- init ---- */
+async function initApp() {
+  $('authScreen').style.display = 'none';
+  $('appWrap').style.display = '';
+  $('pbName').textContent = currentUser.name;
+  $('pbAv').textContent = currentUser.name[0];
+  selectedAccount = 'all';
+  try {
+    await loadAll();
+  } catch (err) {
+    toast(err.message);
+    return;
+  }
+  fillAccountSelects();
+  renderAccountBar();
+  $('date').value = todayStr();
+  $('tDate').value = todayStr();
+  setType('expense');
+  render();
+}
+
+(async function boot() {
+  if (!authToken) return;
+  try {
+    const data = await api('/auth/me');
+    currentUser = data.user;
+  } catch (e) { return; } // টোকেন অবৈধ/মেয়াদোত্তীর্ণ হলে logout() ইতিমধ্যে চলে গেছে — লগইন স্ক্রিনই থাকবে
+  await initApp();
+})();
+</script>
+</body>
+</html>
