@@ -4,7 +4,7 @@
   "description": "ব্যক্তিগত আয়-ব্যয়ের হিসাব — সার্ভার-ব্যাকড সংস্করণ",
   "main": "server/index.js",
   "scripts": {
-    "start": "node server/index.js",
+    "start": "node server/migrate.js && node server/index.js",
     "dev": "node --watch server/index.js",
     "migrate": "node server/migrate.js"
   },
