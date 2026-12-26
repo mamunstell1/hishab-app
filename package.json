@@ -4,9 +4,10 @@
   "description": "ব্যক্তিগত আয়-ব্যয়ের হিসাব — সার্ভার-ব্যাকড সংস্করণ",
   "main": "server/index.js",
   "scripts": {
-    "start": "node server/migrate.js && node server/index.js",
+    "start": "node server/index.js",
     "dev": "node --watch server/index.js",
-    "migrate": "node server/migrate.js"
+    "migrate": "node server/migrate.js",
+    "make-admin": "node server/make-admin.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
