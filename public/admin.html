@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>অ্যাডমিন প্যানেল — হিসাব</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#EEF0EB;--card:#FFFFFF;--ink:#1B2622;--muted:#6C7A74;--line:#DCE2DC;--income:#2E7D5B;--expense:#B8432F}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Hind Siliguri',system-ui,sans-serif;background:var(--paper);color:var(--ink);font-size:16px;line-height:1.5;padding-bottom:40px}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 24px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+h1{font-size:24px;font-weight:700;margin:0}
+h2{font-size:16px;font-weight:600;margin:0 0 12px}
+a.back{color:var(--muted);font-size:13.5px;text-decoration:underline}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stats .cell{background:var(--card);border-radius:12px;padding:14px;text-align:center}
+.stats .cell .lbl{font-size:12.5px;color:var(--muted)}
+.stats .cell .val{font-size:20px;font-weight:700;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;font-size:12.5px}
+tr.userrow{cursor:pointer}
+tr.userrow:hover{background:var(--paper)}
+.amt.inc{color:var(--income)}
+.amt.exp{color:var(--expense)}
+.pill{display:inline-block;background:var(--paper);border-radius:99px;padding:2px 9px;font-size:11.5px;color:var(--muted)}
+.pill.admin{background:var(--ink);color:#fff}
+.detail{display:none}
+.detail.show{display:block}
+.link{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}
+.danger{color:var(--expense)}
+form{display:grid;gap:10px;max-width:340px;margin:0 auto}
+label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+input{font:inherit;font-size:16px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+.submit{background:var(--ink);color:#fff;border:0;border-radius:10px;padding:12px;font:inherit;font-weight:600;cursor:pointer}
+.error{color:var(--expense);font-size:13px;min-height:1em}
+.empty{color:var(--muted);text-align:center;padding:20px}
+#loginBox{max-width:360px;margin:60px auto}
+#loginBox h1{text-align:center}
+.denied{text-align:center;color:var(--muted);margin-top:60px}
+.tx-list .tx{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
+.tx-list .tx:first-child{border-top:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="loginBox">
+    <h1>অ্যাডমিন লগইন</h1>
+    <form id="loginForm">
+      <label>ইমেইল<input id="laEmail" type="email"></label>
+      <label>পাসওয়ার্ড<input id="laPass" type="password"></label>
+      <div class="error" id="laErr"></div>
+      <button class="submit" type="submit">লগইন করুন</button>
+    </form>
+  </div>
+
+  <div id="deniedBox" class="denied" style="display:none">
+    এই অ্যাকাউন্টের অ্যাডমিন অনুমতি নেই। <br><a class="back" href="/">মূল অ্যাপে ফিরে যান</a>
+  </div>
+
+  <div id="adminBox" style="display:none">
+    <header>
+      <h1>অ্যাডমিন প্যানেল</h1>
+      <a class="back" href="/">← মূল অ্যাপে ফিরে যান</a>
+    </header>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="card">
+      <h2>সব ইউজার</h2>
+      <table>
+        <thead><tr><th>নাম</th><th>যোগদান</th><th>অ্যাকাউন্ট</th><th>লেনদেন</th><th>আয়/ব্যয়</th></tr></thead>
+        <tbody id="userRows"></tbody>
+      </table>
+    </div>
+
+    <div class="card detail" id="detailCard">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2 id="detailName"></h2>
+        <button class="link" id="closeDetail" type="button">বন্ধ করুন</button>
+      </div>
+      <p id="detailMeta" style="color:var(--muted);font-size:13.5px;margin-top:-6px"></p>
+      <div style="margin-bottom:14px">
+        <button class="link" id="toggleAdminBtn" type="button"></button>
+        &nbsp;·&nbsp;
+        <button class="link danger" id="deleteUserBtn" type="button">এই ইউজার মুছে ফেলুন</button>
+      </div>
+      <h2 style="font-size:14px">অ্যাকাউন্ট</h2>
+      <div id="detailAccounts" style="margin-bottom:14px"></div>
+      <h2 style="font-size:14px">বাজেট</h2>
+      <div id="detailBudgets" style="margin-bottom:14px"></div>
+      <h2 style="font-size:14px">সাম্প্রতিক লেনদেন</h2>
+      <div class="tx-list" id="detailTx"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (n < 0 ? '-' : '') + '৳' + Math.round(Math.abs(n||0)).toLocaleString('bn-BD');
+const fmtDate = s => new Date(s).toLocaleDateString('bn-BD', {day:'numeric', month:'short', year:'numeric'});
+
+let authToken = localStorage.getItem('hishab_token') || null;
+let accountsCache = {};
+
+async function api(path, options = {}) {
+  const headers = Object.assign({'Content-Type': 'application/json'}, options.headers || {});
+  if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+  const res = await fetch('/api' + path, Object.assign({}, options, { headers }));
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) { const e = new Error((data && data.error) || 'সমস্যা হয়েছে'); e.status = res.status; throw e; }
+  return data;
+}
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('laErr').textContent = '';
+  try {
+    const data = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: $('laEmail').value.trim(), password: $('laPass').value }) });
+    authToken = data.token;
+    localStorage.setItem('hishab_token', authToken);
+    await boot();
+  } catch (err) { $('laErr').textContent = err.message; }
+});
+
+async function loadUsers() {
+  const [stats, users] = await Promise.all([api('/admin/stats'), api('/admin/users')]);
+  $('stats').innerHTML = `
+    <div class="cell"><div class="lbl">মোট ইউজার</div><div class="val">${stats.users}</div></div>
+    <div class="cell"><div class="lbl">মোট অ্যাকাউন্ট</div><div class="val">${stats.accounts}</div></div>
+    <div class="cell"><div class="lbl">মোট লেনদেন</div><div class="val">${stats.transactions}</div></div>
+  `;
+  $('userRows').innerHTML = users.length ? users.map(u => `
+    <tr class="userrow" data-id="${u.id}">
+      <td>${esc(u.name)} ${u.is_admin ? '<span class="pill admin">অ্যাডমিন</span>' : ''}<br><span style="color:var(--muted);font-size:12px">${esc(u.email)}</span></td>
+      <td>${fmtDate(u.created_at)}</td>
+      <td>${u.account_count}</td>
+      <td>${u.tx_count}</td>
+      <td><span class="amt inc">+${fmt(u.total_income)}</span><br><span class="amt exp">-${fmt(u.total_expense)}</span></td>
+    </tr>`).join('') : '<tr><td colspan="5" class="empty">কোনো ইউজার নেই</td></tr>';
+}
+
+async function openDetail(userId) {
+  const data = await api('/admin/users/' + userId);
+  accountsCache = {}; data.accounts.forEach(a => { accountsCache[a.id] = a.name; });
+
+  $('detailName').textContent = data.user.name;
+  $('detailMeta').textContent = data.user.email + ' · যোগদান ' + fmtDate(data.user.created_at);
+  $('toggleAdminBtn').textContent = data.user.is_admin ? 'অ্যাডমিন বাতিল করুন' : 'অ্যাডমিন বানান';
+  $('toggleAdminBtn').onclick = async () => {
+    await api('/admin/users/' + userId + '/admin', { method: 'PUT', body: JSON.stringify({ is_admin: !data.user.is_admin }) });
+    await openDetail(userId);
+    await loadUsers();
+  };
+  $('deleteUserBtn').onclick = async () => {
+    if (!confirm(data.user.name + ' -এর সব ডেটাসহ অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলতে চান? এটা ফেরত আনা যাবে না।')) return;
+    try {
+      await api('/admin/users/' + userId, { method: 'DELETE' });
+      $('detailCard').classList.remove('show');
+      await loadUsers();
+    } catch (err) { alert(err.message); }
+  };
+
+  $('detailAccounts').innerHTML = data.accounts.length
+    ? data.accounts.map(a => `<span class="pill" style="border-left:3px solid ${a.color}">${esc(a.name)}</span> `).join('')
+    : '<span class="empty">কোনো অ্যাকাউন্ট নেই</span>';
+
+  $('detailBudgets').innerHTML = data.budgets.length
+    ? data.budgets.map(b => `<span class="pill">${esc(b.category)}: ${fmt(b.monthly_cap)}</span> `).join('')
+    : '<span class="empty">কোনো বাজেট সেট করা নেই</span>';
+
+  $('detailTx').innerHTML = data.recent_transactions.length
+    ? data.recent_transactions.map(x => `
+      <div class="tx">
+        <span>${fmtDate(x.date)} · ${esc(x.category)} ${x.note ? '· ' + esc(x.note) : ''} · ${esc(accountsCache[x.account_id] || '')}</span>
+        <span class="amt ${x.type === 'income' ? 'inc' : 'exp'}">${x.type === 'income' ? '+' : '-'}${fmt(x.amount)}</span>
+      </div>`).join('')
+    : '<div class="empty">কোনো লেনদেন নেই</div>';
+
+  $('detailCard').classList.add('show');
+  $('detailCard').scrollIntoView({behavior:'smooth'});
+}
+
+$('userRows').addEventListener('click', e => {
+  const row = e.target.closest('.userrow');
+  if (row) openDetail(row.dataset.id);
+});
+$('closeDetail').addEventListener('click', () => $('detailCard').classList.remove('show'));
+
+async function boot() {
+  if (!authToken) { $('loginBox').style.display = ''; return; }
+  try {
+    const me = await api('/auth/me');
+    if (!me.user.is_admin) {
+      $('loginBox').style.display = 'none';
+      $('deniedBox').style.display = '';
+      return;
+    }
+    $('loginBox').style.display = 'none';
+    $('deniedBox').style.display = 'none';
+    $('adminBox').style.display = '';
+    await loadUsers();
+  } catch (err) {
+    localStorage.removeItem('hishab_token');
+    authToken = null;
+    $('loginBox').style.display = '';
+  }
+}
+boot();
+</script>
+</body>
+</html>

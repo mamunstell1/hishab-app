@@ -5,8 +5,12 @@ CREATE TABLE IF NOT EXISTS users (
   name          TEXT NOT NULL,
   email         TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
+  is_admin      BOOLEAN NOT NULL DEFAULT false,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- আগে থেকে ডিপ্লয় করা ডেটাবেসে কলামটা না থাকলে যোগ করে দেয় (safe to re-run)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS accounts (
   id          SERIAL PRIMARY KEY,
